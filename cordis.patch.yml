@@ -1,0 +1,15 @@
+# @hanxu131/dsh-pasteboot bundle patch: mounts the paste-folding plugin into a
+# DSH profile composition.
+#
+# The Host half is an empty apply (pure UI plugin; it exists so the bundle row
+# composes and the plugin page can list/enable it). The Client half registers
+# the multi-line paste interception + official reference chip, its preview
+# popover, and the transcript user-text fold rule + renderer.
+#
+# Local install: Plugins > Add plugin (choose this directory) or
+#   dsh plugin --profile <name> add <directory>
+- insert:
+    - id: pasteboot
+      # Quoted because `@` is a reserved YAML indicator.
+      name: '@hanxu131/dsh-pasteboot'
+      config: {}

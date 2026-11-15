@@ -1,0 +1,24 @@
+{
+  "meta": {
+    "title": "粘贴折叠",
+    "description": "把输入框里粘贴的多行文本折叠成官方单行引用 chip（只显示行数，点击可查看/复制/编辑原文）；已发送的多行用户消息在聊天记录里折叠成同款 chip，点击就地展开。发送给模型的内容始终与原文一字不差。",
+    "detail": "docs/design.md"
+  },
+  "ui": {
+    "chip.lines": "{count} 行",
+    "chip.linesOne": "1 行",
+    "preview.title": "粘贴内容",
+    "preview.copy": "复制",
+    "preview.copied": "已复制",
+    "preview.edit": "编辑",
+    "preview.save": "保存",
+    "preview.cancel": "取消",
+    "preview.insertBack": "把原文插回输入框",
+    "preview.close": "关闭",
+    "preview.lineCount": "共 {count} 行",
+    "chat.collapse": "收起",
+    "chat.hint": "点击展开全文",
+    "notice.rewriteFailed": "无法更新草稿，内容未改变",
+    "notice.insertFailed": "粘贴失败，请重试"
+  }
+}

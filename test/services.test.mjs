@@ -1,0 +1,134 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+
+const { createPasteHost } = await import('../.test-build/client/services.js')
+
+/** Build a host with a scripted Session input machine. */
+function host(options = {}) {
+  const calls = { insertReference: [], insertText: [], setDraft: [], notify: [] }
+  const input = {
+    insertReference: (reference, span) => {
+      calls.insertReference.push({ reference, span })
+      return options.chip === true
+    },
+    setDraft: (text) => {
+      calls.setDraft.push(text)
+      if (options.setDraftThrows === true) throw new Error('setDraft failed')
+    },
+    notify: (level, text) => calls.notify.push({ level, text }),
+  }
+  const sessions = { scope: (id) => (options.noScope === true || id !== 's1' ? undefined : { sessionId: id }) }
+  const conversation = {
+    input: {
+      for: (scope) => {
+        if (options.forThrows === true) throw new Error('not retained')
+        return input
+      },
+    },
+  }
+  const actions = {
+    captureInsertion: () => ({ start: 0, end: 0, draftRev: 7 }),
+    insertText: (text, span) => {
+      calls.insertText.push({ text, span })
+      return options.plain === true
+    },
+    setDraft: () => {},
+  }
+  return { host: createPasteHost({ sessions, conversation }), calls, actions, input }
+}
+
+test('insertFolded prefers the official chip and bakes the clipboard projection', () => {
+  const script = host({ chip: true })
+  assert.equal(script.host.insertFolded('s1', script.actions, 'a\nb', '2 lines'), true)
+  assert.equal(script.calls.insertReference.length, 1)
+  assert.deepEqual(script.calls.insertReference[0].reference, {
+    source: 'paste',
+    ref: 'a\nb',
+    label: '2 lines',
+    clipboardText: 'a\nb',
+  })
+  assert.deepEqual(script.calls.insertReference[0].span, { start: 0, end: 0, draftRev: 7 })
+  assert.equal(script.calls.insertText.length, 0)
+})
+
+test('insertFolded degrades to plain text when the chip path refuses', () => {
+  const script = host({ chip: false, plain: true })
+  assert.equal(script.host.insertFolded('s1', script.actions, 'a\nb', '2 lines'), true)
+  assert.equal(script.calls.insertReference.length, 1)
+  assert.equal(script.calls.insertText.length, 1)
+  assert.equal(script.calls.insertText[0].text, 'a\nb')
+})
+
+test('insertFolded reports failure so the caller keeps the default paste', () => {
+  const script = host({ chip: false, plain: false })
+  assert.equal(script.host.insertFolded('s1', script.actions, 'a\nb', '2 lines'), false)
+  assert.equal(script.calls.insertText.length, 2, 'two fresh-span attempts')
+})
+
+test('insertFolded survives a missing scope or a throwing resolver', () => {
+  const noScope = host({ noScope: true, plain: true })
+  assert.equal(noScope.host.insertFolded('s1', noScope.actions, 'a\nb', '2 lines'), true)
+  assert.equal(noScope.calls.insertReference.length, 0)
+  assert.equal(noScope.calls.insertText.length, 1)
+
+  const throwing = host({ forThrows: true, plain: true })
+  assert.equal(throwing.host.insertFolded('s1', throwing.actions, 'a\nb', '2 lines'), true)
+  assert.equal(throwing.calls.insertText.length, 1)
+})
+
+test('rewrite replaces one chip inside the structured draft snapshot', () => {
+  const script = host()
+  const live = {
+    draft: 'x a\nb y',
+    phase: 'plain',
+    occurrences: [
+      { occurrenceId: 4, source: 'paste', ref: 'a\nb', offset: 2, length: 3, label: '2 lines', clipboardText: 'a\nb' },
+    ],
+  }
+  const ok = script.host.rewrite('s1', live, 4, {
+    kind: 'replace',
+    replacement: { ref: 'c\nd\ne', label: '3 lines', clipboardText: 'c\nd\ne' },
+  })
+  assert.equal(ok, true)
+  assert.equal(script.calls.setDraft.length, 1)
+  assert.deepEqual(script.calls.setDraft[0], {
+    text: 'x c\nd\ne y',
+    references: [
+      { source: 'paste', ref: 'c\nd\ne', offset: 2, length: 5, label: '3 lines', clipboardText: 'c\nd\ne' },
+    ],
+  })
+})
+
+test('rewrite expands one chip into plain text and keeps the other chips', () => {
+  const script = host()
+  const live = {
+    draft: 'a bb c dd',
+    phase: 'plain',
+    occurrences: [
+      { occurrenceId: 1, source: 'paste', ref: 'bb', offset: 2, length: 2, label: '2 lines', clipboardText: 'bb' },
+      { occurrenceId: 2, source: 'paste', ref: 'dd', offset: 7, length: 2, label: '2 lines', clipboardText: 'dd' },
+    ],
+  }
+  assert.equal(script.host.rewrite('s1', live, 1, { kind: 'expand' }), true)
+  assert.deepEqual(script.calls.setDraft[0], {
+    text: 'a bb c dd',
+    references: [{ source: 'paste', ref: 'dd', offset: 7, length: 2, label: '2 lines', clipboardText: 'dd' }],
+  })
+})
+
+test('rewrite refuses stale projections and throwing hosts', () => {
+  const script = host()
+  const stale = {
+    draft: 'x CHANGED y',
+    phase: 'plain',
+    occurrences: [
+      { occurrenceId: 4, source: 'paste', ref: 'a\nb', offset: 2, length: 3, label: '2 lines', clipboardText: 'a\nb' },
+    ],
+  }
+  assert.equal(script.host.rewrite('s1', stale, 4, { kind: 'expand' }), false)
+  assert.equal(script.calls.setDraft.length, 0)
+
+  const throwing = host({ setDraftThrows: true })
+  const live = { draft: 'a\nb', phase: 'plain', occurrences: [] }
+  assert.equal(throwing.host.rewrite('s1', live, 1, { kind: 'expand' }), false)
+})
