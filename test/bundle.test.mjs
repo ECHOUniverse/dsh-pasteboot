@@ -1,3 +1,4 @@
+/** Integration tests for the built client artifact: module-loader envelope, apply registrations and the dock paste path (jsdom). */
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -16,7 +17,8 @@ function loadBundle() {
   const code = readFileSync(new URL('../lib/client.js', import.meta.url), 'utf8')
   assert.ok(code.startsWith('window.__ModuleLoader__.load('), 'artifact must use the module-loader envelope')
   assert.ok(code.includes('factory'), 'artifact must expose a factory')
-  assert.ok(!code.includes('Minified React error'), 'React must stay external')
+  assert.ok(code.includes('require("react/jsx-runtime")'), 'React must stay external')
+  assert.ok(!code.includes('react.production.min'), 'no second React copy may be bundled')
   const captured = []
   globalThis.window.__ModuleLoader__ = { load: (descriptor) => captured.push(descriptor) }
   vm.runInThisContext(code, { filename: 'lib/client.js' })
@@ -90,7 +92,7 @@ test('apply registers locale, the @ source, the transcript rule and both slots',
   exports.apply(ctx)
   assert.equal(records.locale.length, 1)
   assert.equal(records.locale[0].namespace, 'pasteboot')
-  assert.equal(records.effects.length, 5)
+  assert.equal(records.effects.length, 7)
 
   assert.equal(records.sources.length, 1)
   const source = records.sources[0]
@@ -152,7 +154,7 @@ test('the dock occupant intercepts a multi-line paste and suppresses the default
   const { ctx, records } = fakeCtx()
   exports.apply(ctx)
   const dockSlot = records.slots[1]
-  const { host } = dockSlot.options.inject()
+  const { runtime } = dockSlot.options.inject()
 
   const content = document.createElement('div')
   content.setAttribute('data-conversation-content', '')
@@ -183,7 +185,7 @@ test('the dock occupant intercepts a multi-line paste and suppresses the default
         useInput: (selector) => selector({ draft: '', occurrences: [], phase: 'plain' }),
         inputActions,
         t: (key) => key,
-        host,
+        runtime,
       }),
     )
   })

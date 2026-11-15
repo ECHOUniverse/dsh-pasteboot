@@ -28,7 +28,7 @@
 
 ## 后果
 
-- 形态受官方 chip 限制：单行、240px 上限、无法显示正文 —— 与需求一致。
+- 形态受官方 chip 限制：单行、240px 上限、无法显示正文 —— 与需求一致；且 `appearance` 省略时官方会对文本引用渲染 `@` 标记前缀（实现后确认，见 docs/implementation-notes.md D2）。
 - 「编辑」只能整段重写草稿（官方只暴露 `setDraft`/`insertText`），光标会落在草稿末尾，chip 仍保持折叠。
 - 撤销不归插件管：`Ctrl+Z` 会删掉 chip、原文不恢复（已确认不处理）。
 - 依赖内部契约（slot、data 属性、`ctx.conversation.input`），DSH 升级需回归。

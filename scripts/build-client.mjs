@@ -10,8 +10,6 @@ import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { build } from 'esbuild'
 
-/** Repository root (parent of `scripts/`). */
-const root = fileURLToPath(new URL('..', import.meta.url))
 /** Plugin manifest; the module id must equal its package name. */
 const manifest = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'))
 /** Intermediate esbuild output (removed after wrapping). */

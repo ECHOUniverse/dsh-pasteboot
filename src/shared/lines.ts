@@ -7,8 +7,7 @@
  * text itself — the original bytes are what reach the model.
  */
 
-/** Minimum lines for a fold; kept local to avoid a shared->shared cycle. */
-const MIN_LINES = 2
+import { MIN_FOLD_LINES } from './ids.js'
 
 /**
  * Number of lines a paste would occupy, ignoring trailing empty lines.
@@ -33,5 +32,5 @@ export function countLines(text: string): number {
  * @returns true when the text spans at least two non-trailing lines.
  */
 export function isFoldableText(text: string): boolean {
-  return countLines(text) >= MIN_LINES
+  return countLines(text) >= MIN_FOLD_LINES
 }

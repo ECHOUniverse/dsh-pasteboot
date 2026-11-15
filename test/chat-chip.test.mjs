@@ -1,3 +1,4 @@
+/** Rendering tests for the transcript fold chip: static previews, in-place expansion and line-count fallback (jsdom + React). */
 import assert from 'node:assert/strict'
 import test from 'node:test'
 

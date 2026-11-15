@@ -13,6 +13,8 @@
  * when the pair does not agree (a stale snapshot that must not be written).
  */
 
+import { REFERENCE_SOURCE } from './ids.js'
+
 /** Chip glyphs the official schema accepts; `undefined` renders the text marker. */
 export type ReferenceAppearance = 'session' | 'file' | 'folder'
 
@@ -97,6 +99,8 @@ export function splitDraft(draft: string, occurrences: readonly OccurrenceLike[]
       source: occurrence.source,
       ref: occurrence.ref,
       label: occurrence.label,
+      // Optional glyphs are omitted rather than written as `undefined` so the
+      // persisted/snapshot JSON stays minimal and comparable field by field.
       ...(occurrence.appearance === undefined ? {} : { appearance: occurrence.appearance }),
       clipboardText: occurrence.clipboardText,
     })
@@ -197,4 +201,27 @@ export function buildSnapshot(segments: readonly DraftSegment[]): DraftSnapshotL
     text += segment.clipboardText
   }
   return { text, references }
+}
+/**
+ * Resolve the clicked chip to its occurrence id.
+ *
+ * The preview only receives the chip's `ref`, so identical pastes are told
+ * apart by DOM order: the clicked chip's index among the composer's paste chips
+ * should address the same index among the matching occurrences.
+ *
+ * @param occurrences - live chip occurrences of the draft.
+ * @param chipIndex - DOM index of the clicked paste chip.
+ * @param ref - original text carried by the clicked chip.
+ * @returns the occurrence id, or `undefined` when the pair disagrees.
+ */
+export function findPasteChipId(
+  occurrences: readonly OccurrenceLike[],
+  chipIndex: number,
+  ref: string,
+): number | undefined {
+  const chips = occurrences.filter((occurrence) => occurrence.source === REFERENCE_SOURCE)
+  const preferred = chips[chipIndex]
+  if (preferred !== undefined && preferred.clipboardText === ref) return preferred.occurrenceId
+  const matching = chips.find((occurrence) => occurrence.clipboardText === ref)
+  return matching === undefined ? undefined : matching.occurrenceId
 }

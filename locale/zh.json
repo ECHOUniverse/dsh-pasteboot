@@ -18,7 +18,6 @@
     "preview.lineCount": "共 {count} 行",
     "chat.collapse": "收起",
     "chat.hint": "点击展开全文",
-    "notice.rewriteFailed": "无法更新草稿，内容未改变",
-    "notice.insertFailed": "粘贴失败，请重试"
+    "notice.rewriteFailed": "无法更新草稿，内容未改变"
   }
 }

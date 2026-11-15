@@ -18,9 +18,10 @@ export const REFERENCE_SOURCE = 'paste'
 
 /**
  * User-text rule id and the matching keyed renderer key. The conversation
- * renderer dispatches `conversation.user.text.node` by this exact key.
+ * renderer dispatches `conversation.user.text.node` by this exact key, and the
+ * rule's node payload repeats it, so both sides derive from this constant.
  */
-export const FOLD_RULE_ID = 'paste-fold'
+export const FOLD_RULE_ID = 'paste-fold' as const
 
 /** Cell id of the composer dock entry that hosts the paste interceptor. */
 export const COMPOSER_DOCK_ID = 'pasteboot.composer-dock'
@@ -39,6 +40,3 @@ export const COMPOSER_CHIP_SELECTOR = '[data-composer-chip]'
 
 /** Conversation body marker used to scope DOM lookups to one transcript. */
 export const CONVERSATION_CONTENT_SELECTOR = '[data-conversation-content]'
-
-/** Chip appearance used for a folded paste: text-only, no domain glyph. */
-export const FOLD_APPEARANCE = undefined

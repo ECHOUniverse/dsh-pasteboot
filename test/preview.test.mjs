@@ -1,10 +1,12 @@
+/** Unit tests for the preview store and the chip click anchor tracker (jsdom). */
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import { installDom } from './dom.mjs'
 
 installDom()
-const { createPreviewStore, createChipAnchorTracker } = await import('../.test-build/client/state.js')
+const { createPreviewStore } = await import('../.test-build/client/preview-store.js')
+const { createChipAnchorTracker } = await import('../.test-build/client/chip-anchor.js')
 
 test('preview store publishes one identity-stable request until it changes', () => {
   const store = createPreviewStore()

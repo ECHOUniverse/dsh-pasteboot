@@ -53,8 +53,6 @@ export interface SessionInputLike {
   insertReference(reference: ReferenceInsertLike, span: TokenSpanLike): boolean
   /** Accepts a plain string or the complete structured document at runtime. */
   setDraft(text: string | DraftSnapshotLike): void
-  /** Session-routed notice rendered by the composer. */
-  notify(level: 'info' | 'error', text: string): void
 }
 
 /** Scope resolver of the Session controller object layer. */
@@ -84,7 +82,6 @@ export interface SlotRegistrationOptions {
   readonly key?: string
   readonly order?: number
   readonly priority?: number
-  readonly label?: string
   readonly locale?: string
   readonly inject?: () => Record<string, unknown>
 }

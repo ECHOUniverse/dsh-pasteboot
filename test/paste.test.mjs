@@ -1,3 +1,4 @@
+/** Unit tests for the paste interceptor: suppression order, pass-through matrix and disposability (jsdom). */
 import assert from 'node:assert/strict'
 import test from 'node:test'
 

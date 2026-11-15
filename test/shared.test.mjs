@@ -1,3 +1,4 @@
+/** Unit tests for the shared pure functions: line counting, paste routing, the transcript fold rule and draft-segment math. */
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
@@ -7,6 +8,7 @@ import { decidePaste } from '../lib/shared/paste.js'
 import {
   buildSnapshot,
   expandReference,
+  findPasteChipId,
   replaceReference,
   segmentsText,
   splitDraft,
@@ -177,4 +179,16 @@ test('multi-chip documents keep every chip and offset self-consistent', () => {
   for (const reference of snapshot.references) {
     assert.equal(snapshot.text.slice(reference.offset, reference.offset + reference.length), reference.clipboardText)
   }
+})
+test('findPasteChipId addresses the clicked chip among identical pastes', () => {
+  const same = 'a\nb'
+  const first = { occurrenceId: 1, source: 'paste', ref: same, offset: 0, length: 3, label: '2 lines', clipboardText: same }
+  const other = { occurrenceId: 2, source: 'session', ref: '@x', offset: 5, length: 2, label: '@x', clipboardText: '@x' }
+  const second = { ...first, occurrenceId: 3, offset: 9 }
+  const occurrences = [first, other, second]
+  assert.equal(findPasteChipId(occurrences, 0, same), 1)
+  assert.equal(findPasteChipId(occurrences, 1, same), 3)
+  assert.equal(findPasteChipId(occurrences, 5, same), 1, 'falls back to the first text match')
+  assert.equal(findPasteChipId(occurrences, 0, 'zz'), undefined)
+  assert.equal(findPasteChipId([], 0, same), undefined)
 })

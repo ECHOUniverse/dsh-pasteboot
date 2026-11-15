@@ -18,7 +18,6 @@
     "preview.lineCount": "{count} lines",
     "chat.collapse": "Collapse",
     "chat.hint": "Click to expand",
-    "notice.rewriteFailed": "Could not update the draft; nothing changed",
-    "notice.insertFailed": "Paste failed. Please try again"
+    "notice.rewriteFailed": "Could not update the draft; nothing changed"
   }
 }

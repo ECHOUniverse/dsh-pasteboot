@@ -17,9 +17,8 @@
 
 import { useState } from 'react'
 
-import { lineLabelKey } from '../shared/chat-fold.js'
 import { countLines } from '../shared/lines.js'
-import { fallbackTranslatorTranslate } from './locale.js'
+import { fallbackTranslator, formatLineLabel } from './locale.js'
 import type { TranslateFn } from './types.js'
 
 /** JSON payload of the registered node. */
@@ -48,9 +47,9 @@ export interface PasteFoldChipProps {
 export function PasteFoldChip(props: PasteFoldChipProps) {
   const { raw, interactive = false, node, t } = props
   const [expanded, setExpanded] = useState(false)
-  const translate: TranslateFn = typeof t === 'function' ? t : fallbackTranslatorTranslate
+  const translate: TranslateFn = typeof t === 'function' ? t : fallbackTranslator
   const lines = typeof node?.data?.lines === 'number' ? node.data.lines : countLines(raw)
-  const label = translate(lineLabelKey(lines), { count: lines })
+  const label = formatLineLabel(translate, lines)
   const glyph = (
     <>
       <span className="pbChipMarker" aria-hidden="true">

@@ -20,7 +20,7 @@ design.md §4 的顺序（先 `preventDefault()+stopImmediatePropagation()`，�
 ### 1.2 必须处理 `sessions.scope() === undefined` 与 `conversation.input.for()` 抛错
 
 `ISessions.scope(id)` 对未 retained 的会话返回 `undefined`；`SessionInputResolver.for(actx)` 在非 retained scope 下**抛错**。
-`src/client/services.ts` 对两处都做判空 + try/catch，取不到输入机时直接走纯文本降级。
+`src/client/runtime.ts` 对两处都做判空 + try/catch，取不到输入机时直接走纯文本降级。
 
 ### 1.3 编辑/插回原文走「结构化 setDraft」
 
@@ -37,11 +37,11 @@ design.md §4 的顺序（先 `preventDefault()+stopImmediatePropagation()`，�
 
 user-text 求值器要求候选 `start >= from`，违反会让整条消息抛错并退化为纯文本。
 `match()` 只在 `from === 0` 返回覆盖全文的节点；`from > 0`（已被同起点引用规则抢先，例如消息以 `@[...]` 开头）返回 `undefined`。
-后果：**以引用 token 开头的多行消息不折叠**（其余多行消息一律折叠，引用在展开后以纯文本显示 —— 与 design 的限制一致）。
+后果：**开头即被更高优先级规则命中的多行消息不折叠**（session 引用 `@[...]`、`> ` 引用块、凭据 token 等 order < 100 的规则；其余多行消息一律折叠，引用在展开后以纯文本显示 —— 与 design 的限制一致）。
 
-### 1.5 规则注册必须包 `ctx.effect`
+### 1.5 规则与槽位注册必须包 `ctx.effect`
 
-`uiConversation.userText.register` 返回 disposer；不包 effect 会导致停用插件后规则残留。实现已包。
+`uiConversation.userText.register` 与 `ctx.slots.inject(...)` 都返回 disposer；不包 effect 会导致停用插件后规则/槽位条目残留。实现中 7 处注册全部包在 `ctx.effect` 内，bundle 测试断言 effect 数为 7 并逐个调用 disposer。
 
 ## 2. 已知偏差（设计稿未写、由官方 chip 机制决定）
 
@@ -51,7 +51,9 @@ user-text 求值器要求候选 `start >= from`，违反会让整条消息抛错
 | D2 | `appearance` 省略 → chip 显示官方文本引用标记 `@`，且没有 pointer 光标 | chip 显示为「@ N 行」 | 保留（design 要求纯文字、不借用 file/session 语义）；hover 背景与点击预览仍生效 |
 | D3 | `insertText` 回退会剥掉 `U+FFFC` / `U+E100–U+E11D` | 极罕见字符在纯文本降级路径丢失 | 记录为内容保真边界；chip 路径不清洗 |
 | D4 | 结构化 setDraft 不携带 quote 块 | 草稿同时含 quote 与 chip 时，编辑/插回会丢 quote 原子块（其文本按草稿投影保留） | 官方未暴露 quote 投影，无法重建；在 README 声明 |
-| D5 | 渲染器注册声明了 `locale: "pasteboot"` | 与官方 text/session/skill 渲染器不同（它们不声明 locale），用于拿到 `t` | 已注册同名 namespace；若宿主不注入 `t`，渲染器会退回键名（不会崩） |
+| D5 | 渲染器注册声明了 `locale: "pasteboot"` | 与官方 text/session/skill 渲染器不同（它们不声明 locale），用于拿到 `t` | 已注册同名 namespace；若宿主未注入 `t`，渲染器回退到 zh 词典（不会崩、不泄漏键名） |
+| D6 | 停用插件时，草稿里已存在的粘贴 chip 失去 owner source | 官方序列化按 `source.name` 路由，source 不在 → **该草稿发送被阻塞**（草稿保留、出现 error notice），删掉 chip 或重新启用插件即恢复 | 无法在停用后迁移草稿（插件已卸载）；已在 README「已知限制」声明。启用状态下不受影响 |
+| D7 | 结构化重写只携带 `text + references`，不带 `command` | 若草稿以声称命令 chip 开头，编辑/插回后命令 chip 会退化为普通文本（命令 claim 丢失） | 官方 `InputState.claim` 只暴露 name/token/hint，重建 claim 需再次解析且依赖命令来源插件；声明为已知限制 |
 
 ## 3. 关键实现位置
 
@@ -59,8 +61,9 @@ user-text 求值器要求候选 `start >= from`，违反会让整条消息抛错
 | --- | --- |
 | 粘贴拦截（顺序/降级） | `src/client/paste.ts` |
 | 引用源（codec/openReference） | `src/client/reference.ts` |
-| 插入与草稿重写 | `src/client/services.ts` |
-| 弹层状态 / chip 锚点 | `src/client/state.ts` |
+| 插入与草稿重写 | `src/client/runtime.ts` |
+| 弹层状态 | `src/client/preview-store.ts` |
+| chip 点击锚点 | `src/client/chip-anchor.ts` |
 | 预览弹层 | `src/client/preview.tsx` |
 | composer dock（拿 inputActions、挂监听、开弹层） | `src/client/composer-dock.tsx` |
 | 气泡规则与渲染器 | `src/shared/chat-fold.ts`、`src/client/chat-chip.tsx` |

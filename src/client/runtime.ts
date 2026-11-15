@@ -1,5 +1,5 @@
 /**
- * Host-side glue between the DOM paste event, the official input machine and
+ * Client-side glue between the DOM paste event, the official input machine and
  * the preview popover.
  *
  * Every official call is defensive: a missing/retained scope, a throwing
@@ -17,9 +17,8 @@ import type {
   ConversationLike,
 } from './types.js'
 import { REFERENCE_SOURCE } from '../shared/ids.js'
-import type { OccurrenceLike } from '../shared/draft.js'
 import { buildSnapshot, expandReference, replaceReference, splitDraft, type ReferenceReplacement } from '../shared/draft.js'
-import { createPreviewStore, type PreviewStore } from './state.js'
+import { createPreviewStore, type PreviewStore } from './preview-store.js'
 
 /** What a popover write does to one chip. */
 export type RewriteChange =
@@ -27,13 +26,13 @@ export type RewriteChange =
   | { readonly kind: 'expand' }
 
 /** Services the Client half needs from the plugin context. */
-export interface PasteHostDeps {
+export interface PasteRuntimeDeps {
   readonly sessions: SessionsLike
   readonly conversation: ConversationLike
 }
 
 /** Shared host facade handed to the composer dock and the reference source. */
-export interface PasteHost {
+export interface PasteRuntime {
   /** Popover state store. */
   readonly preview: PreviewStore
   /** @returns the addressed Session's input machine, or undefined when unavailable. */
@@ -63,7 +62,7 @@ export interface PasteHost {
  * @param deps - Session scope resolver and conversation input registry.
  * @returns the facade used by the Client registrations.
  */
-export function createPasteHost(deps: PasteHostDeps): PasteHost {
+export function createPasteRuntime(deps: PasteRuntimeDeps): PasteRuntime {
   const preview = createPreviewStore()
   const sessionInput = (sessionId: string): SessionInputLike | undefined => {
     let scope: unknown
@@ -141,6 +140,3 @@ export function createPasteHost(deps: PasteHostDeps): PasteHost {
     },
   }
 }
-
-/** Narrow a live occurrence list to the shape the draft math needs. */
-export const occurrencesOf = (live: InputStateLike): readonly OccurrenceLike[] => live.occurrences

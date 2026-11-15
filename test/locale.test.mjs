@@ -1,8 +1,9 @@
+/** Localization tests: installed-plugin metadata, JSON/runtime key parity, fallback translation and label formatting. */
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 
-const { dictionaries } = await import('../.test-build/client/locale.js')
+const { dictionaries, fallbackTranslator, formatLineLabel } = await import('../.test-build/client/locale.js')
 
 const en = JSON.parse(readFileSync(new URL('../locale/en.json', import.meta.url), 'utf8'))
 const zh = JSON.parse(readFileSync(new URL('../locale/zh.json', import.meta.url), 'utf8'))
@@ -31,4 +32,22 @@ test('the Chinese dictionary translates every key (no English leftovers)', () =>
     assert.notEqual(dictionaries.zh[key], dictionaries.en[key], key + ' is untranslated')
     assert.ok(dictionaries.zh[key].length > 0)
   }
+})
+test('formatLineLabel delegates to the bound translator with the line count', () => {
+  const calls = []
+  const t = (key, params) => {
+    calls.push([key, params])
+    return key + ':' + params.count
+  }
+  assert.equal(formatLineLabel(t, 5), 'chip.lines:5')
+  assert.equal(formatLineLabel(t, 1), 'chip.linesOne:1')
+  assert.deepEqual(calls, [['chip.lines', { count: 5 }], ['chip.linesOne', { count: 1 }]])
+})
+
+test('the fallback translator covers every key without leaking raw names', () => {
+  for (const key of Object.keys(dictionaries.en)) {
+    assert.notEqual(fallbackTranslator(key), key, key + ' is not covered by the fallback')
+  }
+  assert.equal(fallbackTranslator('chip.lines', { count: 3 }), '3 行')
+  assert.equal(fallbackTranslator('unknown.key'), 'unknown.key')
 })

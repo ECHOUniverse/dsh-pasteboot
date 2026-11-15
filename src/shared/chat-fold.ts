@@ -18,7 +18,7 @@ export interface PasteFoldData {
 
 /** One candidate node returned by the rule. */
 export interface PasteFoldNode {
-  readonly id: 'paste-fold'
+  readonly id: typeof FOLD_RULE_ID
   readonly start: number
   readonly end: number
   readonly data: PasteFoldData
@@ -26,7 +26,7 @@ export interface PasteFoldNode {
 
 /** Structural subset of the official `UserTextRule` this plugin registers. */
 export interface PasteFoldRule {
-  readonly id: 'paste-fold'
+  readonly id: typeof FOLD_RULE_ID
   readonly order: number
   /**
    * @param text - complete original user text.
@@ -55,7 +55,7 @@ export function createPasteFoldRule(): PasteFoldRule {
       if (from !== 0) return undefined
       const lines = countLines(text)
       if (lines < MIN_FOLD_LINES) return undefined
-      return { id: 'paste-fold', start: 0, end: text.length, data: { lines } }
+      return { id: FOLD_RULE_ID, start: 0, end: text.length, data: { lines } }
     },
   }
 }

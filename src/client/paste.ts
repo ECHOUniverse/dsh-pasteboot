@@ -14,14 +14,11 @@
 
 import { COMPOSER_INPUT_SELECTOR } from '../shared/ids.js'
 import { decidePaste } from '../shared/paste.js'
-import type { InputActionsLike } from './types.js'
 
 /** Live snapshot of the Session a dock instance belongs to. */
 export interface PasteSessionSnapshot {
   /** Addressed Session id. */
   readonly sessionId: string
-  /** Live public input actions. */
-  readonly actions: InputActionsLike
   /** Live input phase (`plain` is the only foldable phase). */
   readonly phase: string
   /** Conversation body that owns this dock, used to scope the listener. */
@@ -60,8 +57,9 @@ export function installPasteInterceptor(options: PasteInterceptorOptions): () =>
   if (typeof document === 'undefined') return () => {}
   const onPaste = (event: Event): void => {
     const paste = event as ClipboardEvent
-    const target = paste.target
-    if (!(target instanceof Element)) return
+    const raw = paste.target
+    const target = raw instanceof Element ? raw : raw instanceof Node ? raw.parentElement : null
+    if (target === null) return
     const editor = target.closest(COMPOSER_INPUT_SELECTOR)
     if (editor === null) return
     const data = paste.clipboardData

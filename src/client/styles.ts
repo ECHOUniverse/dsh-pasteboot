@@ -51,12 +51,13 @@ button.pbChip {
   text-align: start;
 }
 .pbFoldText {
-  display: block;
-  max-width: 100%;
-  margin-top: 2px;
+  display: inline-block;
+  box-sizing: border-box;
+  width: 100%;
   text-align: start;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+  vertical-align: top;
   user-select: text;
 }
 

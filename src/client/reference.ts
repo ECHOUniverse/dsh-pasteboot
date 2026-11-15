@@ -9,7 +9,8 @@
  */
 
 import { REFERENCE_SOURCE } from '../shared/ids.js'
-import type { ChipAnchorTracker, PreviewStore } from './state.js'
+import type { ChipAnchorTracker } from './chip-anchor.js'
+import type { PreviewStore } from './preview-store.js'
 import type { ClientSessionContextLike, ReferencePreviewLike, TriggerSourceLike } from './types.js'
 
 /** Menu order of the source: after the shipped `@` sources. */

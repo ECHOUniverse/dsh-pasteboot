@@ -13,15 +13,15 @@
  * text, and the transcript fold is a pure rendering of the original text.
  */
 
-import { FOLD_RULE_ID, COMPOSER_DOCK_ID, NAMESPACE } from '../shared/ids.js'
-import { createPasteFoldRule } from '../shared/chat-fold.js'
+import { createChipAnchorTracker } from './chip-anchor.js'
 import { PasteFoldChip, type PasteFoldChipProps } from './chat-chip.js'
 import { PastebootDock, type PastebootDockProps } from './composer-dock.js'
 import { dictionaries } from './locale.js'
 import { createPasteSource } from './reference.js'
-import { createPasteHost } from './services.js'
-import { createChipAnchorTracker } from './state.js'
+import { createPasteRuntime } from './runtime.js'
 import { installStyles } from './styles.js'
+import { FOLD_RULE_ID, COMPOSER_DOCK_ID, NAMESPACE } from '../shared/ids.js'
+import { createPasteFoldRule } from '../shared/chat-fold.js'
 import type { ClientPluginContext } from './types.js'
 
 /** Cordis Client services resolved before `apply` runs. */
@@ -45,10 +45,10 @@ export function apply(ctx: ClientPluginContext): void {
   const anchors = createChipAnchorTracker()
   ctx.effect(() => anchors.install(), 'pasteboot: chip anchor tracker')
 
-  const host = createPasteHost({ sessions: ctx.sessions, conversation: ctx.conversation })
+  const runtime = createPasteRuntime({ sessions: ctx.sessions, conversation: ctx.conversation })
 
   ctx.effect(
-    () => ctx.inputTriggers.registerSource(createPasteSource({ preview: host.preview, anchors })),
+    () => ctx.inputTriggers.registerSource(createPasteSource({ preview: runtime.preview, anchors })),
     'pasteboot: reference source',
   )
 
@@ -57,28 +57,36 @@ export function apply(ctx: ClientPluginContext): void {
     'pasteboot: transcript fold rule',
   )
 
-  ctx.slots.inject(USER_TEXT_NODE_SLOT, () =>
-    ctx.slots.register<PasteFoldChipProps>(
-      {
-        name: USER_TEXT_NODE_SLOT,
-        key: FOLD_RULE_ID,
-        priority: 100,
-        locale: NAMESPACE,
-      },
-      PasteFoldChip,
-    ),
+  ctx.effect(
+    () =>
+      ctx.slots.inject(USER_TEXT_NODE_SLOT, () =>
+        ctx.slots.register<PasteFoldChipProps>(
+          {
+            name: USER_TEXT_NODE_SLOT,
+            key: FOLD_RULE_ID,
+            priority: 100,
+            locale: NAMESPACE,
+          },
+          PasteFoldChip,
+        ),
+      ),
+    'pasteboot: transcript renderer',
   )
 
-  ctx.slots.inject(COMPOSER_DOCK_SLOT, () =>
-    ctx.slots.register<PastebootDockProps>(
-      {
-        name: COMPOSER_DOCK_SLOT,
-        id: COMPOSER_DOCK_ID,
-        order: 50,
-        locale: NAMESPACE,
-        inject: () => ({ host }),
-      },
-      PastebootDock,
-    ),
+  ctx.effect(
+    () =>
+      ctx.slots.inject(COMPOSER_DOCK_SLOT, () =>
+        ctx.slots.register<PastebootDockProps>(
+          {
+            name: COMPOSER_DOCK_SLOT,
+            id: COMPOSER_DOCK_ID,
+            order: 50,
+            locale: NAMESPACE,
+            inject: () => ({ runtime }),
+          },
+          PastebootDock,
+        ),
+      ),
+    'pasteboot: composer dock',
   )
 }

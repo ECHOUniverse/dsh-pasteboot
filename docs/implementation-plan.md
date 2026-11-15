@@ -29,7 +29,9 @@ src/client/locale.ts    # en/zh 词典
 src/client/styles.ts    # 样式（全部 --dsw-alias-* 变量）
 src/client/paste.ts     # 粘贴拦截 + 插入 + 降级
 src/client/reference.ts # '@' 引用源（codec / openReference）
-src/client/state.ts     # 预览弹层状态（observable）
+src/client/runtime.ts   # 插入与结构化草稿重写（可降级）
+src/client/preview-store.ts # 预览弹层状态（observable）
+src/client/chip-anchor.ts   # chip 点击锚点追踪
 src/client/preview.tsx  # 弹层（portal 到 body）
 src/client/composer-dock.tsx # conversation.composer.dock 挂载点（渲染 null / 弹层）
 src/client/chat-rule.ts # UserTextRule(id: paste-fold)

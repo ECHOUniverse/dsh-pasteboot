@@ -11,8 +11,8 @@
 import { useEffect, useRef, useState } from 'react'
 
 import { countLines } from '../shared/lines.js'
-import type { PreviewRequest } from './state.js'
-import type { InputStateLike, TranslateFn } from './types.js'
+import type { PreviewRequest } from './preview-store.js'
+import type { TranslateFn } from './types.js'
 
 /** Geometry constants for the popover. */
 const POPOVER_WIDTH = 420
@@ -22,8 +22,6 @@ const EDGE = 12
 export interface PastePreviewProps {
   /** The open request (source text + anchor + chip identity). */
   readonly request: PreviewRequest
-  /** Live composer input state used when rewriting the draft. */
-  readonly live: InputStateLike
   /** Translator bound to the pasteboot namespace. */
   readonly t: TranslateFn
   /**

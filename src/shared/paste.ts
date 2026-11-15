@@ -6,8 +6,7 @@
  * separate so the matrix can be tested without a composer.
  */
 
-import { countLines } from './lines.js'
-import { MIN_FOLD_LINES } from './ids.js'
+import { isFoldableText } from './lines.js'
 
 /** One paste observation gathered from the DOM event and the live input state. */
 export interface PasteFacts {
@@ -34,5 +33,5 @@ export function decidePaste(facts: PasteFacts): PasteRoute {
   if (!facts.insideComposer) return 'pass'
   if (facts.hasFiles) return 'pass'
   if (facts.phase !== 'plain') return 'pass'
-  return countLines(facts.text) >= MIN_FOLD_LINES ? 'fold' : 'pass'
+  return isFoldableText(facts.text) ? 'fold' : 'pass'
 }
