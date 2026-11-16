@@ -1,7 +1,7 @@
 {
   "name": "@hanxu131/dsh-pasteboot",
   "version": "0.1.0",
-  "description": "Fold multi-line pasted text into one official reference chip in the DSH composer, and fold sent multi-line user messages in the transcript",
+  "description": "Fold multi-line pasted text into one official reference chip in the DSH composer, and fold only the recorded pasted ranges of sent user messages in the transcript",
   "type": "module",
   "private": true,
   "main": "./lib/host/index.js",

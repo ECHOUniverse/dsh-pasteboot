@@ -22,7 +22,7 @@ export const en = {
   'preview.cancel': 'Cancel',
   'preview.insertBack': 'Insert the original into the composer',
   'preview.close': 'Close',
-  'chat.hint': 'Click to expand',
+  'chat.hint': 'Click to expand pasted content',
   'chat.collapse': 'Click to collapse',
   'notice.rewriteFailed': 'Could not update the draft; nothing changed',
 } as const
@@ -40,7 +40,7 @@ export const zh: Record<keyof typeof en, string> = {
   'preview.cancel': '取消',
   'preview.insertBack': '把原文插回输入框',
   'preview.close': '关闭',
-  'chat.hint': '点击展开全文',
+  'chat.hint': '点击展开粘贴内容',
   'chat.collapse': '点击收起',
   'notice.rewriteFailed': '无法更新草稿，内容未改变',
 }

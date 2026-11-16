@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Paste fold",
-    "description": "Folds multi-line pasted text in the composer into the official single-line reference chip (line count only; click to view, copy, or edit the original). Sent multi-line user messages fold into the same chip in the transcript and expand in place. What the model receives is always the exact original text.",
+    "description": "Fold multi-line pasted text into an official reference chip in the composer; in the transcript, fold only the pasted ranges recorded at send time. What the model receives is always the exact original text.",
     "detail": "docs/design.md"
   },
   "ui": {
@@ -17,7 +17,7 @@
     "preview.close": "Close",
     "preview.lineCount": "{count} lines",
     "chat.collapse": "Collapse",
-    "chat.hint": "Click to expand",
+    "chat.hint": "Click to expand pasted content",
     "notice.rewriteFailed": "Could not update the draft; nothing changed"
   }
 }

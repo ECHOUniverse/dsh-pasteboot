@@ -133,3 +133,46 @@ test('rewrite refuses stale projections and throwing hosts', () => {
   const live = { draft: 'a\nb', phase: 'plain', occurrences: [] }
   assert.equal(throwing.runtime.rewrite('s1', live, 1, { kind: 'expand' }), false)
 })
+
+/** Minimal in-memory localStorage stand-in. */
+function memoryStorage() {
+  const data = new Map()
+  return {
+    data,
+    getItem: (key) => (data.has(key) ? data.get(key) : null),
+    setItem: (key, value) => {
+      data.set(key, value)
+    },
+  }
+}
+
+/** Runtime deps without any Session scope resolution. */
+function bareDeps(storage) {
+  return {
+    sessions: { scope: () => undefined },
+    conversation: { input: { for: () => ({ insertReference: () => false, setDraft: () => {} }) } },
+    ...(storage === undefined ? {} : { storage }),
+  }
+}
+
+test('the runtime exposes a fold store that persists across instances', () => {
+  const storage = memoryStorage()
+  const first = createPasteRuntime(bareDeps(storage))
+  const text = 'typed\np1\np2\np3'
+  first.folds.remember({ text, spans: [{ start: 6, end: text.length }] })
+  assert.equal(first.folds.size(), 1)
+  assert.deepEqual(first.folds.lookup(text), [{ start: 6, end: text.length }])
+
+  const second = createPasteRuntime(bareDeps(storage))
+  assert.deepEqual(second.folds.lookup(text), [{ start: 6, end: text.length }])
+  second.folds.clear()
+  assert.equal(createPasteRuntime(bareDeps(storage)).folds.size(), 0)
+})
+
+test('the runtime works without a storage override', () => {
+  const script = runtime()
+  script.runtime.folds.remember({ text: 'aa\nbb', spans: [{ start: 0, end: 5 }] })
+  assert.deepEqual(script.runtime.folds.lookup('aa\nbb'), [{ start: 0, end: 5 }])
+  assert.equal(typeof script.runtime.preview.subscribe, 'function')
+  script.runtime.folds.clear()
+})

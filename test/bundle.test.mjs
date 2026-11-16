@@ -153,13 +153,101 @@ test('openReference accepts the chip preview and refuses empty/foreign requests'
   assert.equal(source.openReference({ sessionId: 's1' }, { ref: '' }), false)
 })
 
-test('the transcript rule folds multi-line text only from the document start', () => {
+/** Remove the persisted fold table when the test realm provides a real localStorage. */
+function clearFoldStorage() {
+  try {
+    if (typeof globalThis.localStorage === 'undefined' || globalThis.localStorage === null) return
+    globalThis.localStorage.removeItem('pasteboot.transcript-folds.v1')
+  } catch {
+    // Storage may be unavailable or read-only; the in-memory store is enough.
+  }
+}
+
+test('the transcript rule folds only pasted spans recorded at send time', () => {
   const { ctx, records } = fakeCtx()
   exports.apply(ctx)
   const rule = records.rules[0]
-  assert.deepEqual(rule.match('a\nb', 0), { id: 'paste-fold', start: 0, end: 3, data: { lines: 2 } })
-  assert.equal(rule.match('a\nb', 1), undefined)
-  assert.equal(rule.match('single', 0), undefined)
+  const dockSlot = records.slots[1]
+  const { runtime } = dockSlot.options.inject()
+  clearFoldStorage()
+  runtime.folds.clear()
+  try {
+    assert.equal(rule.match('a\nb', 0), undefined, 'a message without a record stays unfolded')
+    assert.equal(rule.match('single', 0), undefined)
+
+    const typed = 'typed line\n'
+    const text = typed + 'p1\np2\np3\np4\np5\np6'
+    runtime.folds.remember({ text, spans: [{ start: typed.length, end: text.length }] })
+    assert.deepEqual(rule.match(text, 0), { id: 'paste-fold', start: typed.length, end: text.length, data: { lines: 6 } })
+    assert.equal(rule.match('a\nb', 0), undefined, 'another message has no record')
+  } finally {
+    runtime.folds.clear()
+    clearFoldStorage()
+  }
+})
+
+test('the dock records the send composition when the input phase becomes sending', () => {
+  const { ctx, records } = fakeCtx()
+  exports.apply(ctx)
+  const dockSlot = records.slots[1]
+  const { runtime } = dockSlot.options.inject()
+  const rule = records.rules[0]
+  clearFoldStorage()
+  runtime.folds.clear()
+
+  const typed = 'typed line\n'
+  const paste = 'p1\np2\np3\np4\np5\np6'
+  const draft = typed + paste
+  const occurrences = [
+    {
+      occurrenceId: 1,
+      source: 'paste',
+      ref: paste,
+      offset: typed.length,
+      length: paste.length,
+      label: '6 lines',
+      clipboardText: paste,
+    },
+  ]
+  let state = { draft, occurrences, phase: 'plain' }
+  const useInput = (selector) => selector(state)
+  const inputActions = {
+    captureInsertion: () => ({ start: 0, end: 0, draftRev: 1 }),
+    insertText: () => true,
+    setDraft: () => {},
+  }
+  const React = requireImpl('react')
+  const { createRoot } = requireImpl('react-dom/client')
+  const act = React.act ?? requireImpl('react-dom/test-utils').act
+  const container = document.createElement('div')
+  document.body.appendChild(container)
+  const root = createRoot(container)
+  const render = () =>
+    root.render(React.createElement(dockSlot.component, { sessionId: 's1', useInput, inputActions, t: (key) => key, runtime }))
+  try {
+    act(() => render())
+    assert.equal(runtime.folds.size(), 0, 'nothing is recorded while the message is still being edited')
+    act(() => {
+      state = { ...state, phase: 'sending' }
+      render()
+    })
+    const sentText = draft.trimStart().trimEnd()
+    assert.equal(sentText, draft)
+    assert.equal(runtime.folds.size(), 1)
+    assert.deepEqual(runtime.folds.lookup(sentText), [{ start: typed.length, end: draft.length }])
+    assert.deepEqual(rule.match(sentText, 0), {
+      id: 'paste-fold',
+      start: typed.length,
+      end: draft.length,
+      data: { lines: 6 },
+    })
+    assert.equal(rule.match('typed line only', 0), undefined)
+  } finally {
+    act(() => root.unmount())
+    container.remove()
+    runtime.folds.clear()
+    clearFoldStorage()
+  }
 })
 
 test('the input-dock occupant intercepts a multi-line paste and suppresses the default', () => {

@@ -7,10 +7,11 @@
  *    official single-line reference chip (`conversation.input.dock` holds the
  *    listener, the `@` source owns the chip's serialization and preview);
  * 2. Transcript — a `UserTextRule` + keyed `conversation.user.text.node`
- *    renderer fold sent multi-line user messages, expanding in place.
+ *    renderer fold only the paste ranges recorded at send time (the composer
+ *    dock remembers that composition), expanding in place.
  *
  * Nothing here changes sent data: the chip serializes back to the exact pasted
- * text, and the transcript fold is a pure rendering of the original text.
+ * text, and the transcript fold is a pure rendering of the recorded ranges.
  */
 
 import { createChipAnchorTracker } from './chip-anchor.js'
@@ -61,7 +62,7 @@ export function apply(ctx: ClientPluginContext): void {
   )
 
   ctx.effect(
-    () => ctx.uiConversation.userText.register(createPasteFoldRule()),
+    () => ctx.uiConversation.userText.register(createPasteFoldRule(runtime.folds.lookup)),
     'pasteboot: transcript fold rule',
   )
 

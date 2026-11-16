@@ -16,6 +16,8 @@
 >   本文引用它们时，取自 npm 发布包 **0.2.2-rc.1**（与已安装包同版本，
 >   经 jsDelivr 下载到 /tmp/pb-research 后逐行核对）。
 
+> **后续变更（2026-11-16）**：气泡折叠已改为「发送瞬间捕获的粘贴组成记录」驱动（记录存本机 localStorage，按发送文本指纹查询）。本文中「转录没有粘贴标记、气泡侧只能按行数启发式」以及「规则 `from === 0` 才返回、`from > 0` 必须 undefined」等结论只对旧实现成立；现行方案见 `docs/design.md`「聊天记录方案」与 `docs/implementation-notes.md` §3，决策见 `docs/adr/0002-recorded-paste-composition.md`。
+
 ---
 
 ## 1. UserTextRegistry / 文档引擎契约

@@ -20,6 +20,7 @@ import { useEffect, useRef, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 
 import { findPasteChipId } from '../shared/draft.js'
+import { captureComposition } from '../shared/fold-record.js'
 import { CONVERSATION_CONTENT_SELECTOR } from '../shared/ids.js'
 import { countLines } from '../shared/lines.js'
 import { installPasteInterceptor } from './paste.js'
@@ -62,6 +63,20 @@ export function PastebootDock(props: PastebootDockProps) {
   useEffect(() => {
     current.current = { sessionId, inputActions, translate, runtime, phase: live.phase }
   })
+
+  // The input machine freezes the editor in the 'sending' phase and only clears
+  // the draft after the Host accepts it, so this render still holds the exact
+  // composition being sent. Record it once per send so the transcript can later
+  // fold the pasted ranges (and only those) of this message.
+  useEffect(() => {
+    if (live.phase !== 'sending') return
+    try {
+      const capture = captureComposition(live.draft, live.occurrences)
+      if (capture !== undefined) runtime.folds.remember(capture)
+    } catch {
+      // A malformed live state must never break the composer.
+    }
+  }, [live.phase])
 
   useEffect(() => {
     return installPasteInterceptor({

@@ -2,6 +2,7 @@
 
 > 目标：按 `docs/design.md` 实现 DSH 客户端插件 `@hanxu131/dsh-pasteboot`。
 > 本文件是执行计划，不是用户文档；结论以官方安装包源码与 `docs/research/*.md` 为准。
+> **后续变更（2026-11-16）**：气泡折叠已改为「发送瞬间记录驱动」（见 `docs/design.md`「聊天记录方案」、`docs/implementation-notes.md` §3）。本文 §4.4 的「`from===0` 才返回整段节点」规则仅对旧实现成立；当前规则按记录区段返回候选，只要满足 `start >= from`。
 
 ## 1. 形态
 

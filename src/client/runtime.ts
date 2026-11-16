@@ -18,6 +18,7 @@ import type {
 } from './types.js'
 import { REFERENCE_SOURCE } from '../shared/ids.js'
 import { buildSnapshot, expandReference, replaceReference, splitDraft, type ReferenceReplacement } from '../shared/draft.js'
+import { createFoldStore, type FoldStorage, type FoldStore } from './fold-store.js'
 import { createPreviewStore, type PreviewStore } from './preview-store.js'
 
 /** What a popover write does to one chip. */
@@ -29,12 +30,19 @@ export type RewriteChange =
 export interface PasteRuntimeDeps {
   readonly sessions: SessionsLike
   readonly conversation: ConversationLike
+  /**
+   * Composition-record storage override. Omitted keeps the default
+   * `localStorage` backend; `null` forces a memory-only store (tests).
+   */
+  readonly storage?: FoldStorage | null
 }
 
 /** Shared host facade handed to the composer dock and the reference source. */
 export interface PasteRuntime {
   /** Popover state store. */
   readonly preview: PreviewStore
+  /** Sent-message composition records (dock writes, transcript rule reads). */
+  readonly folds: FoldStore
   /** @returns the addressed Session's input machine, or undefined when unavailable. */
   sessionInput(sessionId: string): SessionInputLike | undefined
   /**
@@ -64,6 +72,7 @@ export interface PasteRuntime {
  */
 export function createPasteRuntime(deps: PasteRuntimeDeps): PasteRuntime {
   const preview = createPreviewStore()
+  const folds = createFoldStore({ storage: deps.storage })
   const sessionInput = (sessionId: string): SessionInputLike | undefined => {
     let scope: unknown
     try {
@@ -91,6 +100,7 @@ export function createPasteRuntime(deps: PasteRuntimeDeps): PasteRuntime {
 
   return {
     preview,
+    folds,
     sessionInput,
     insertFolded: (sessionId, actions, text, label) => {
       const reference: ReferenceInsertLike = { source: REFERENCE_SOURCE, ref: text, label, clipboardText: text }
