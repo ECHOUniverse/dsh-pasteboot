@@ -23,8 +23,15 @@ export const REFERENCE_SOURCE = 'paste'
  */
 export const FOLD_RULE_ID = 'paste-fold' as const
 
-/** Cell id of the composer dock entry that hosts the paste interceptor. */
-export const COMPOSER_DOCK_ID = 'pasteboot.composer-dock'
+/**
+ * Cell id of the input-dock entry that hosts the paste interceptor.
+ *
+ * It lives in `conversation.input.dock` rather than `conversation.composer.dock`
+ * because the composer dock slot is only rendered for `variant === 'composer'`;
+ * the hero view (cold start and blank sessions) would then mount no listener
+ * and multi-line pastes would fall back to the official default paste.
+ */
+export const INPUT_DOCK_ID = 'pasteboot.input-dock'
 
 /** A fold needs at least this many lines (a single line is never folded). */
 export const MIN_FOLD_LINES = 2

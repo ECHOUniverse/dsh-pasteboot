@@ -43,6 +43,20 @@ user-text 求值器要求候选 `start >= from`，违反会让整条消息抛错
 
 `uiConversation.userText.register` 与 `ctx.slots.inject(...)` 都返回 disposer；不包 effect 会导致停用插件后规则/槽位条目残留。实现中 7 处注册全部包在 `ctx.effect` 内，bundle 测试断言 effect 数为 7 并逐个调用 disposer。
 
+### 1.6 粘贴监听宿主必须挂 `conversation.input.dock`
+
+设计稿原定在 `conversation.composer.dock` 注册宿主组件（它提供 `inputActions` 并挂 document capture 粘贴监听）。实测该槽位的渲染有 **variant 门**：
+
+- hero 判定：`sessionId === undefined || (shellPhase === 'blank' && (openState === 'open' || summaryBlank === true))`，composer 的 variant 取 `hero ? 'hero' : 'composer'`；
+- `conversation.composer.dock` 只在 `variant === 'composer' && input !== undefined && sessionId !== undefined` 时渲染，hero 视图不渲染。
+
+后果：新会话（hero）里宿主不 mount → 监听器没装 → 官方默认粘贴把多行原文直接插入。hero 分两种：
+
+1. **cold start（`sessionId === undefined`）**：输入框 `contentEditable=false`，本来就不能粘贴，属正常，不涉及折叠（已知限制）；
+2. **blank session（会话已建立但还没有任何消息，hero 仍为 true）**：`ctx.sessions.scope(sessionId)` + `conversation.input.for(actx)` + `insertReference` 全部可用，是可写输入机，只要监听器装上就能真插入 chip。
+
+因此宿主改挂 `conversation.input.dock`：它是 list / scope=session，在 `zone !== undefined` 时无 variant 门地渲染，hero（含 blank session）与普通 composer 都会挂载；标准 props（`useInput` / `inputActions` / `sessionId`）与 composer.dock 完全一致，组件逻辑无需改动。**只注册一次**（不叠加 composer.dock），否则 docked 阶段会装两个 document capture 监听、同一次粘贴被处理两次。文件名 `composer-dock.tsx` 沿用历史命名，不代表槽位。
+
 ## 2. 已知偏差（设计稿未写、由官方 chip 机制决定）
 
 | # | 偏差 | 影响 | 处理 |
@@ -65,7 +79,7 @@ user-text 求值器要求候选 `start >= from`，违反会让整条消息抛错
 | 弹层状态 | `src/client/preview-store.ts` |
 | chip 点击锚点 | `src/client/chip-anchor.ts` |
 | 预览弹层 | `src/client/preview.tsx` |
-| composer dock（拿 inputActions、挂监听、开弹层） | `src/client/composer-dock.tsx` |
+| input dock 宿主（拿 inputActions、挂监听、开弹层；文件名沿袭历史命名） | `src/client/composer-dock.tsx` |
 | 气泡规则与渲染器 | `src/shared/chat-fold.ts`、`src/client/chat-chip.tsx` |
 | 注册入口 | `src/client/index.tsx` |
 

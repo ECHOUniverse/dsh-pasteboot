@@ -1,11 +1,19 @@
 /**
- * Composer dock occupant.
+ * Input-dock occupant that hosts the paste interceptor.
  *
- * The composer declares `conversation.composer.dock` for session-scoped ambient
- * entries. This occupant renders no visible chrome (a hidden marker plus the
- * portalled popover), and exists to hold the two things a plugin cannot get
- * any other way: the live `inputActions` face and the composer's DOM node for
- * the paste listener.
+ * Registered on `conversation.input.dock`, which the conversation renders for
+ * every zone that has an editor — no variant gate — so this occupant mounts in
+ * both the `hero` and the `composer` variant. That matters because
+ * `conversation.composer.dock` is gated to `variant === 'composer'`; hosting the
+ * listener there left the hero view of a blank session without any listener, so
+ * multi-line pastes fell through to the official default paste.
+ *
+ * It renders no visible chrome (a hidden marker plus the portalled popover),
+ * and exists to hold the two things a plugin cannot get any other way: the live
+ * `inputActions` face and the composer's DOM node for the paste listener.
+ *
+ * The `composer-dock` file name is historical and kept to avoid a wide rename;
+ * the slot registration lives in `src/client/index.tsx`.
  */
 
 import { useEffect, useRef, useSyncExternalStore } from 'react'
@@ -35,7 +43,10 @@ export interface PastebootDockProps {
 }
 
 /**
- * Render the paste dock.
+ * Render the paste dock for one Session.
+ *
+ * The same component is intentionally mounted by both the hero and the docked
+ * composer; it keeps no per-variant state, only the listener and the popover.
  * @param props - session identity, input state/actions, translator and runtime.
  * @returns a hidden marker plus the portalled preview when one is open.
  */

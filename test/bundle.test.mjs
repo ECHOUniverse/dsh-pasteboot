@@ -106,14 +106,14 @@ test('apply registers locale, the @ source, the transcript rule and both slots',
   assert.equal(records.rules[0].id, 'paste-fold')
   assert.equal(records.rules[0].order, 100)
 
-  assert.deepEqual(records.slotInjects, ['conversation.user.text.node', 'conversation.composer.dock'])
+  assert.deepEqual(records.slotInjects, ['conversation.user.text.node', 'conversation.input.dock'])
   const [chipSlot, dockSlot] = records.slots
   assert.equal(chipSlot.options.name, 'conversation.user.text.node')
   assert.equal(chipSlot.options.key, 'paste-fold')
   assert.equal(chipSlot.options.priority, 100)
   assert.equal(chipSlot.options.locale, 'pasteboot')
-  assert.equal(dockSlot.options.name, 'conversation.composer.dock')
-  assert.equal(dockSlot.options.id, 'pasteboot.composer-dock')
+  assert.equal(dockSlot.options.name, 'conversation.input.dock')
+  assert.equal(dockSlot.options.id, 'pasteboot.input-dock')
   assert.equal(dockSlot.options.locale, 'pasteboot')
   assert.equal(typeof dockSlot.options.inject, 'function')
 
@@ -121,6 +121,18 @@ test('apply registers locale, the @ source, the transcript rule and both slots',
     assert.equal(typeof disposer, 'function')
     disposer()
   }
+})
+
+test('the paste-listener host stays on conversation.input.dock (never composer.dock)', () => {
+  const { ctx, records } = fakeCtx()
+  exports.apply(ctx)
+  const dockSlot = records.slots[1]
+  // Regression guard: `conversation.composer.dock` is only rendered when
+  // `variant === 'composer' && input !== undefined && sessionId !== undefined`.
+  // Registering the listener there silently skips the hero/blank-session view,
+  // where multi-line pastes then fall back to the official default paste.
+  assert.equal(dockSlot.options.name, 'conversation.input.dock')
+  assert.ok(!records.slotInjects.includes('conversation.composer.dock'))
 })
 
 test('the source codec serializes a chip back to the exact original text', async () => {
@@ -150,7 +162,7 @@ test('the transcript rule folds multi-line text only from the document start', (
   assert.equal(rule.match('single', 0), undefined)
 })
 
-test('the dock occupant intercepts a multi-line paste and suppresses the default', () => {
+test('the input-dock occupant intercepts a multi-line paste and suppresses the default', () => {
   const { ctx, records } = fakeCtx()
   exports.apply(ctx)
   const dockSlot = records.slots[1]

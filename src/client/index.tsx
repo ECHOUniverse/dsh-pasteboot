@@ -4,8 +4,8 @@
  * Two independent surfaces share one reference source:
  *
  * 1. Composer — a capture-phase paste listener folds multi-line text into the
- *    official single-line reference chip (`conversation.composer.dock` holds
- *    the listener, the `@` source owns the chip's serialization and preview);
+ *    official single-line reference chip (`conversation.input.dock` holds the
+ *    listener, the `@` source owns the chip's serialization and preview);
  * 2. Transcript — a `UserTextRule` + keyed `conversation.user.text.node`
  *    renderer fold sent multi-line user messages, expanding in place.
  *
@@ -20,15 +20,23 @@ import { dictionaries } from './locale.js'
 import { createPasteSource } from './reference.js'
 import { createPasteRuntime } from './runtime.js'
 import { installStyles } from './styles.js'
-import { FOLD_RULE_ID, COMPOSER_DOCK_ID, NAMESPACE } from '../shared/ids.js'
+import { FOLD_RULE_ID, INPUT_DOCK_ID, NAMESPACE } from '../shared/ids.js'
 import { createPasteFoldRule } from '../shared/chat-fold.js'
 import type { ClientPluginContext } from './types.js'
 
 /** Cordis Client services resolved before `apply` runs. */
 export const inject = ['locale', 'slots', 'uiConversation', 'inputTriggers', 'conversation', 'sessions'] as const
 
-/** Slot that hosts the ambient composer dock entry. */
-const COMPOSER_DOCK_SLOT = 'conversation.composer.dock'
+/**
+ * Slot that hosts the paste-listener entry.
+ *
+ * The conversation renders this slot for every zone in which the editor
+ * exists, with no variant gate; `conversation.composer.dock` is gated to
+ * `variant === 'composer' && input !== undefined && sessionId !== undefined`,
+ * so hosting the listener there leaves the hero view (including a writable
+ * blank session) without any paste listener.
+ */
+const INPUT_DOCK_SLOT = 'conversation.input.dock'
 /** Keyed slot that renders one transcript text node. */
 const USER_TEXT_NODE_SLOT = 'conversation.user.text.node'
 
@@ -75,11 +83,11 @@ export function apply(ctx: ClientPluginContext): void {
 
   ctx.effect(
     () =>
-      ctx.slots.inject(COMPOSER_DOCK_SLOT, () =>
+      ctx.slots.inject(INPUT_DOCK_SLOT, () =>
         ctx.slots.register<PastebootDockProps>(
           {
-            name: COMPOSER_DOCK_SLOT,
-            id: COMPOSER_DOCK_ID,
+            name: INPUT_DOCK_SLOT,
+            id: INPUT_DOCK_ID,
             order: 50,
             locale: NAMESPACE,
             inject: () => ({ runtime }),
@@ -87,6 +95,6 @@ export function apply(ctx: ClientPluginContext): void {
           PastebootDock,
         ),
       ),
-    'pasteboot: composer dock',
+    'pasteboot: input dock',
   )
 }
