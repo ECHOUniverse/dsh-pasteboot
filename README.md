@@ -2,6 +2,8 @@
 
 在 DSH Desktop 的输入框里粘贴多行文本，折叠成一行官方引用 chip「N 行」；已发送的多行用户消息在聊天记录里折叠成同款 chip，点击就地展开。
 
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](LICENSE)
+
 **所有内容一律完整发送给模型；折叠是纯展示层行为。**
 
 ## 功能
@@ -74,3 +76,7 @@ npm test              # 构建 + 编译测试副本 + node:test 全部用例
 ## 安全与隐私
 
 插件不联网、不读剪贴板以外的数据、不写会话数据；全部内容只在本机客户端渲染层处理。
+
+## 许可证
+
+MITNC-1.0，见 [LICENSE](LICENSE)。
