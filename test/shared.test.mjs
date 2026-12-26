@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: LicenseRef-MITNC-1.1
+// Rights-Reserved: TDM reserved under EU 2019/790 Art. 4(3), subject to LICENSE
 /** Unit tests for the shared pure functions: line counting, paste routing, the transcript fold rule and draft-segment math. */
 import assert from 'node:assert/strict'
 import test from 'node:test'

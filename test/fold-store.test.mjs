@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: LicenseRef-MITNC-1.1
+// Rights-Reserved: TDM reserved under EU 2019/790 Art. 4(3), subject to LICENSE
 /** Unit tests for the composition store: persistence, length-indexed lookup, corruption tolerance and quota degradation. */
 import assert from 'node:assert/strict'
 import test from 'node:test'
